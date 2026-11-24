@@ -163,7 +163,7 @@ const PostRow = ({ post, canPublish, featuredFull }: RowProps) => {
                         </Link>
                         {live && (
                             <a
-                                href={siteUrl(`/blog/${post.slug}`)}
+                                href={siteUrl(`/${post.slug}`)}
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 className={`${BTN} border border-gray-300 text-gray-800 hover:bg-gray-50`}
