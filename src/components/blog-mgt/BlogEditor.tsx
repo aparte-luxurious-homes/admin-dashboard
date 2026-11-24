@@ -311,7 +311,8 @@ export default function BlogEditor({ postId }: { postId?: string }) {
         );
     }
 
-    const publicLink = siteUrl(`/blog/${form.slug}`);
+    // Articles live at the site root (aparte.ng/{slug}); /blog/{slug} redirects there.
+    const publicLink = siteUrl(`/${form.slug}`);
     const minDate = isoToLagosLocal(new Date(Date.now() + 5 * 60 * 1000).toISOString());
     const googleTitle = form.seo_title || form.title || "Article title";
     const googleDescription = form.meta_description || form.excerpt || "The short description appears here.";
@@ -509,7 +510,7 @@ export default function BlogEditor({ postId }: { postId?: string }) {
                         hint="How the article appears on Google and in link previews. Leave blank to use the title and short description."
                     >
                         <div className="rounded-lg border border-gray-200 p-3 bg-gray-50">
-                            <p className="text-xs text-gray-500 truncate">aparte.ng › blog › {form.slug || "web-address"}</p>
+                            <p className="text-xs text-gray-500 truncate">aparte.ng › {form.slug || "web-address"}</p>
                             <p className="text-[#1a0dab] text-base leading-snug line-clamp-1">{googleTitle}</p>
                             <p className="text-sm text-gray-600 line-clamp-2">{googleDescription}</p>
                         </div>
@@ -546,7 +547,7 @@ export default function BlogEditor({ postId }: { postId?: string }) {
                             <span className="text-sm font-medium text-gray-800">Web address</span>
                             <div className="mt-1 flex items-center rounded-lg border border-gray-300 overflow-hidden focus-within:ring-2 focus-within:ring-primary/20">
                                 <span className="px-3 py-2 text-sm text-gray-500 bg-gray-50 border-r border-gray-300 whitespace-nowrap">
-                                    aparte.ng/blog/
+                                    aparte.ng/
                                 </span>
                                 <input
                                     value={form.slug}
