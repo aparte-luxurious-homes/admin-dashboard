@@ -13,7 +13,19 @@ import { DiscountType, IAmenity, IDiscountPolicy, PropertyType } from "../types"
 import DiscountPolicyEditor from "../DiscountPolicyEditor";
 import HallFields from "../HallFields";
 import { headlineRate, validateHall } from "../venue";
+import NumberField, {
+  cleanNumberText,
+  editableMoney,
+  moneyOrZero,
+  selectOnFocus,
+} from "../numberInput";
 import { UnitFormValues, createEmptyUnit } from "./types";
+
+/** The unit the drawer edits: a zero caution fee shows as an empty field. */
+const toDrawerUnit = (unit: UnitFormValues | null, venue: boolean): UnitFormValues => {
+  const base = unit ?? createEmptyUnit(venue);
+  return { ...base, caution_fee: editableMoney(base.caution_fee) };
+};
 import { formatMoney } from "@/src/lib/utils";
 import { UserRole } from "@/src/lib/enums";
 
@@ -102,7 +114,10 @@ function NumberInput({
         pattern="\d*"
         value={dv}
         onChange={handleChange}
-        onFocus={() => setIsFocused(true)}
+        onFocus={(e) => {
+          setIsFocused(true);
+          selectOnFocus(e);
+        }}
         onBlur={handleBlur}
         className={`w-full bg-zinc-50 border rounded-lg pl-9 pr-16 py-2.5 outline-none transition-all font-semibold text-zinc-900 text-sm ${isFocused ? "border-primary ring-1 ring-primary/20" : "border-zinc-200 hover:border-zinc-300"}`}
       />
@@ -182,7 +197,10 @@ function CountInput({
       onChange={handleChange}
       disabled={disabled}
       readOnly={disabled}
-      onFocus={() => setIsFocused(true)}
+      onFocus={(e) => {
+        setIsFocused(true);
+        selectOnFocus(e);
+      }}
       onBlur={handleBlur}
       className={`w-full bg-zinc-50 border rounded-lg px-3 py-2.5 outline-none transition-all font-semibold text-zinc-900 text-center text-sm ${disabled ? "opacity-60 cursor-not-allowed" : ""} ${isFocused ? "border-primary ring-1 ring-primary/20" : "border-zinc-200 hover:border-zinc-300"}`}
     />
@@ -219,8 +237,8 @@ export default function UnitDrawer({
   propertyType,
 }: UnitDrawerProps) {
   const isEventCentre = propertyType === PropertyType.EVENT_CENTRE;
-  const [unit, setUnit] = useState<UnitFormValues>(
-    editingUnit ?? createEmptyUnit(isEventCentre),
+  const [unit, setUnit] = useState<UnitFormValues>(() =>
+    toDrawerUnit(editingUnit, isEventCentre),
   );
   const [hallError, setHallError] = useState<string | null>(null);
   // What the unit held when the drawer opened. An amenity of the other kind
@@ -239,7 +257,7 @@ export default function UnitDrawer({
 
   useEffect(() => {
     if (isOpen) {
-      setUnit(editingUnit ?? createEmptyUnit(isEventCentre));
+      setUnit(toDrawerUnit(editingUnit, isEventCentre));
       setHallError(null);
       setAttachedAmenityNames(editingUnit?.amenityNames ?? []);
     }
@@ -275,8 +293,10 @@ export default function UnitDrawer({
 
   const handleSave = () => {
     if (!unit.name.trim()) return;
+    // An empty caution fee means none; the API wants a number, not "".
+    const caution_fee = moneyOrZero(unit.caution_fee);
     if (!isEventCentre) {
-      onSave(unit);
+      onSave({ ...unit, caution_fee });
       return;
     }
     const problem = validateHall(unit);
@@ -288,6 +308,7 @@ export default function UnitDrawer({
     // values; setting them here keeps the card on the Halls step honest.
     onSave({
       ...unit,
+      caution_fee,
       price_per_night: String(headlineRate(unit)?.price ?? ""),
       bedroom_count: 0,
       living_room_count: 0,
@@ -424,12 +445,12 @@ export default function UnitDrawer({
                     <TbCurrencyNaira className="text-base text-zinc-400" />
                   </div>
                   <input
-                    type="number"
-                    min="0.01"
-                    step="0.01"
+                    type="text"
+                    inputMode="decimal"
                     value={unit.price_per_night}
+                    onFocus={selectOnFocus}
                     onChange={(e) =>
-                      updateField("price_per_night", e.target.value)
+                      updateField("price_per_night", cleanNumberText(e.target.value, true))
                     }
                     className="w-full bg-zinc-50 border border-zinc-200 rounded-lg pl-8 pr-3 py-2.5 focus:border-primary focus:ring-1 focus:ring-primary/20 outline-none transition-all font-semibold text-sm"
                     placeholder="0.00"
@@ -445,11 +466,13 @@ export default function UnitDrawer({
                     <TbCurrencyNaira className="text-base text-zinc-400" />
                   </div>
                   <input
-                    type="number"
-                    min="0"
-                    step="0.01"
+                    type="text"
+                    inputMode="decimal"
                     value={unit.caution_fee}
-                    onChange={(e) => updateField("caution_fee", e.target.value)}
+                    onFocus={selectOnFocus}
+                    onChange={(e) =>
+                      updateField("caution_fee", cleanNumberText(e.target.value, true))
+                    }
                     className="w-full bg-zinc-50 border border-zinc-200 rounded-lg pl-8 pr-3 py-2.5 focus:border-primary focus:ring-1 focus:ring-primary/20 outline-none transition-all font-semibold text-sm"
                     placeholder="0.00"
                   />
@@ -529,11 +552,13 @@ export default function UnitDrawer({
                 <TbCurrencyNaira className="text-base text-zinc-400" />
               </div>
               <input
-                type="number"
-                min="0"
-                step="0.01"
+                type="text"
+                inputMode="decimal"
                 value={unit.caution_fee}
-                onChange={(e) => updateField("caution_fee", e.target.value)}
+                onFocus={selectOnFocus}
+                onChange={(e) =>
+                  updateField("caution_fee", cleanNumberText(e.target.value, true))
+                }
                 className="w-full bg-zinc-50 border border-zinc-200 rounded-lg pl-8 pr-3 py-2.5 focus:border-primary focus:ring-1 focus:ring-primary/20 outline-none transition-all font-semibold text-sm"
                 placeholder="0.00"
               />
@@ -560,13 +585,11 @@ export default function UnitDrawer({
                   <label className="text-[10px] font-medium text-zinc-500 uppercase tracking-wider ml-1">
                     {label}
                   </label>
-                  <input
-                    type="number"
-                    min="0"
+                  <NumberField
+                    min={0}
+                    aria-label={label}
                     value={unit[id] ?? 0}
-                    onChange={(e) =>
-                      updateField(id, Math.max(0, Number(e.target.value) || 0))
-                    }
+                    onChange={(n) => updateField(id, n)}
                     className="w-full bg-zinc-50 border border-zinc-200 rounded-lg px-3 py-2.5 focus:border-primary focus:ring-1 focus:ring-primary/20 outline-none transition-all font-semibold text-sm"
                   />
                 </div>
@@ -655,14 +678,12 @@ export default function UnitDrawer({
                   <label className="text-[9px] font-medium text-zinc-500 uppercase tracking-wider ml-1">
                     Amount (₦)
                   </label>
-                  <input
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    value={fee.fee_amount || ""}
-                    onChange={(e) =>
-                      updateFee(index, "fee_amount", parseFloat(e.target.value) || 0)
-                    }
+                  <NumberField
+                    decimal
+                    min={0}
+                    placeholder="0.00"
+                    value={fee.fee_amount}
+                    onChange={(n) => updateFee(index, "fee_amount", n)}
                     className="w-full bg-zinc-50 border border-zinc-200 rounded-lg px-3 py-2 focus:border-primary focus:ring-1 focus:ring-primary/20 outline-none text-sm"
                   />
                 </div>
