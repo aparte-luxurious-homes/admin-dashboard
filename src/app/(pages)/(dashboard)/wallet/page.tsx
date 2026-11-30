@@ -1,7 +1,7 @@
 "use client";
 
 import { MESSAGES } from "@/src/lib/messages";
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import {
   Box,
   Typography,
@@ -130,6 +130,7 @@ const WalletPage = () => {
 
   const fetchData = useCallback(async () => {
     setLoading(true);
+    setError(null);
     try {
       const walletRes = await axiosRequest.get(API_ROUTES.wallet.base);
       const wallets = walletRes?.data?.data?.items || [];
@@ -159,6 +160,27 @@ const WalletPage = () => {
   useEffect(() => {
     fetchData();
   }, [fetchData]);
+
+  // The owner home's "Add account" action links here with ?add_bank=1.
+  // Open the form once the page has loaded (not on the error screen, so a
+  // Retry still opens it), then drop the flag so a refresh or Back doesn't
+  // reopen it. Read from window rather than useSearchParams, which would
+  // need a Suspense boundary for the build.
+  const addBankFromLink = useRef(false);
+  useEffect(() => {
+    if (loading || error || addBankFromLink.current || !wallet) return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("add_bank") !== "1") return;
+    addBankFromLink.current = true;
+    setIsAddBankOpen(true);
+    params.delete("add_bank");
+    const query = params.toString();
+    window.history.replaceState(
+      null,
+      "",
+      `${window.location.pathname}${query ? `?${query}` : ""}`,
+    );
+  }, [loading, error, wallet]);
 
   // Auto-resolve account name when account number + bank + bvn are ready
   useEffect(() => {
