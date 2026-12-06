@@ -9,6 +9,8 @@ import { UserRole } from "@/src/lib/enums";
 
 const SettingsPage = () => {
   const { user } = useAuth();
+  const isAdmin =
+    user?.role === UserRole.SUPER_ADMIN || user?.role === UserRole.ADMIN;
 
   const settingsOptions = [
     {
@@ -23,12 +25,19 @@ const SettingsPage = () => {
       route: "/settings/login-security",
       icon: <MdSecurity size={32} />,
     },
-    {
-      title: "Payments & payouts",
-      description: "Configure payment gateways & payouts",
-      route: "/settings/payments-payouts",
-      icon: <MdPayments size={32} />,
-    },
+    // Gateway config: ADMIN and SUPER_ADMIN only. Anyone else got "Failed to
+    // load integration configurations" (the API refuses them). Owners and
+    // agents add their bank account on My Wallet.
+    ...(isAdmin
+      ? [
+          {
+            title: "Payments & payouts",
+            description: "Configure payment gateways & payouts",
+            route: "/settings/payments-payouts",
+            icon: <MdPayments size={32} />,
+          },
+        ]
+      : []),
     // Platform-wide switches. Conditionally rendered rather than CSS-hidden,
     // so they are absent from the DOM for anyone who may not use them; the API
     // enforces the same rules, this only keeps the cards out of sight.

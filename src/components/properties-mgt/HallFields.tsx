@@ -3,6 +3,7 @@
 import { Icon } from "@iconify/react";
 import { TbCurrencyNaira } from "react-icons/tb";
 import { IHalfDayWindow } from "./types";
+import NumberField, { cleanNumberText, selectOnFocus } from "./numberInput";
 import {
   DEFAULT_HALF_DAY_WINDOWS,
   HallForm,
@@ -93,13 +94,17 @@ export default function HallFields({ value, onChange, error }: HallFieldsProps) 
                     <TbCurrencyNaira className="text-base text-zinc-400" />
                   </div>
                   <input
-                    type="number"
-                    min="0"
-                    step="0.01"
+                    type="text"
+                    inputMode="decimal"
                     placeholder="0.00"
                     aria-label={`${rate.title} price`}
                     value={value[rate.price]}
-                    onChange={(e) => onChange({ [rate.price]: e.target.value } as Partial<HallForm>)}
+                    onFocus={selectOnFocus}
+                    onChange={(e) =>
+                      onChange({
+                        [rate.price]: cleanNumberText(e.target.value, true),
+                      } as Partial<HallForm>)
+                    }
                     className={`${input} pl-8 font-semibold`}
                   />
                 </div>
@@ -244,20 +249,12 @@ export default function HallFields({ value, onChange, error }: HallFieldsProps) 
         {value.allows_multiple_bookings_per_day && (
           <div className="w-48">
             <label className={label}>Gap between events (minutes)</label>
-            <input
-              type="number"
+            <NumberField
               min={0}
               max={MAX_BUFFER_MINUTES}
-              step={15}
+              aria-label="Gap between events in minutes"
               value={value.event_buffer_minutes}
-              onChange={(e) =>
-                onChange({
-                  event_buffer_minutes: Math.min(
-                    MAX_BUFFER_MINUTES,
-                    Math.max(0, parseInt(e.target.value, 10) || 0),
-                  ),
-                })
-              }
+              onChange={(n) => onChange({ event_buffer_minutes: n })}
               className={input}
             />
             <p className="text-[11px] text-zinc-500 mt-1 ml-1">

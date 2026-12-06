@@ -35,6 +35,7 @@ import { Icon } from "@iconify/react";
 import CustomCheckbox from "@/components/ui/customCheckbox";
 import HallFields from "../HallFields";
 import { HallForm, emptyHallForm, hallPayload, isVenue, validateHall } from "../venue";
+import NumberField, { cleanNumberText, moneyOrZero, selectOnFocus } from "../numberInput";
 import {
   CATEGORY_LABELS,
   HALL_OPTIONAL_CATEGORIES,
@@ -168,7 +169,10 @@ const NumberInput = ({
         pattern="\d*"
         value={displayValue}
         onChange={handleChange}
-        onFocus={() => setIsFocused(true)}
+        onFocus={(e) => {
+          setIsFocused(true);
+          selectOnFocus(e);
+        }}
         onBlur={handleBlur}
         className={`w-full bg-zinc-50 border rounded-lg pl-9 pr-16 py-2.5 outline-none transition-all font-semibold text-zinc-900 text-sm ${
           isFocused
@@ -255,7 +259,10 @@ const CountInput = ({
       pattern="\d*"
       value={displayValue}
       onChange={handleChange}
-      onFocus={() => setIsFocused(true)}
+      onFocus={(e) => {
+        setIsFocused(true);
+        selectOnFocus(e);
+      }}
       onBlur={handleBlur}
       className={`w-full bg-zinc-50 border rounded-lg px-3 py-2.5 outline-none transition-all font-semibold text-zinc-900 text-center text-sm ${
         isFocused
@@ -372,7 +379,7 @@ export default function CreateUnitView({
       living_room_count: 0,
       kitchen_count: 0,
       bathroom_count: 0,
-      caution_fee: "0.00",
+      caution_fee: "",
       amenities: [],
       amenityNames: [],
       seating_capacity: 0,
@@ -402,7 +409,7 @@ export default function CreateUnitView({
         {
           ...values,
           amenities: sortedAmenities,
-          caution_fee: String(values.caution_fee),
+          caution_fee: moneyOrZero(values.caution_fee),
           seating_capacity: isEventCentre ? values.seating_capacity : undefined,
           standing_capacity: isEventCentre ? values.standing_capacity : undefined,
           car_park_spaces: isEventCentre ? values.car_park_spaces : undefined,
@@ -910,11 +917,12 @@ export default function CreateUnitView({
                   </div>
                   <div className="w-full sm:w-1/3">
                     <label className="text-[10px] font-medium text-zinc-500 uppercase tracking-wider ml-1">Amount (₦)</label>
-                    <input
-                      type="number"
+                    <NumberField
+                      decimal
+                      min={0}
                       placeholder="0.00"
-                      value={fee.fee_amount || ""}
-                      onChange={(e) => formik.setFieldValue(`additional_fees.${index}.fee_amount`, parseFloat(e.target.value) || 0)}
+                      value={fee.fee_amount}
+                      onChange={(n) => formik.setFieldValue(`additional_fees.${index}.fee_amount`, n)}
                       className="w-full mt-1 bg-zinc-50 border border-zinc-200 rounded-lg px-3 py-2 focus:border-primary focus:ring-1 focus:ring-primary/20 outline-none text-sm"
                     />
                   </div>
@@ -1028,12 +1036,15 @@ export default function CreateUnitView({
                     </div>
                     <input
                       id="price_per_night"
-                      type="number"
-                      min="0.01"
-                      step="0.01"
+                      type="text"
+                      inputMode="decimal"
                       value={formik.values.price_per_night}
+                      onFocus={selectOnFocus}
                       onChange={(e) =>
-                        formik.setFieldValue("price_per_night", e.target.value)
+                        formik.setFieldValue(
+                          "price_per_night",
+                          cleanNumberText(e.target.value, true),
+                        )
                       }
                       className="w-full bg-white/5 border border-white/10 rounded-lg pl-8 pr-3 py-2 focus:bg-white/10 focus:border-primary/50 outline-none transition-all font-semibold text-base text-white placeholder:text-zinc-700"
                       placeholder="0.00"
@@ -1055,14 +1066,14 @@ export default function CreateUnitView({
                     </div>
                     <input
                       id="caution_fee"
-                      type="number"
-                      min="0"
-                      step="0.01"
+                      type="text"
+                      inputMode="decimal"
                       value={formik.values.caution_fee}
+                      onFocus={selectOnFocus}
                       onChange={(e) =>
                         formik.setFieldValue(
                           "caution_fee",
-                          String(e.target.value),
+                          cleanNumberText(e.target.value, true),
                         )
                       }
                       className="w-full bg-white/5 border border-white/10 rounded-lg pl-8 pr-3 py-2 focus:bg-white/10 focus:border-primary/50 outline-none transition-all font-semibold text-base text-white placeholder:text-zinc-700"

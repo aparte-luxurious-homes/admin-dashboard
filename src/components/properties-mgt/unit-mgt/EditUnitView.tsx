@@ -27,6 +27,7 @@ import { GetAmenities, GetSingleProperty } from "@/src/lib/request-handlers/prop
 import { Icon } from "@iconify/react/dist/iconify.js";
 import HallFields from "../HallFields";
 import { HallForm, hallFormFromUnit, hallPayload, isVenue, validateHall } from "../venue";
+import NumberField, { cleanNumberText, editableMoney, moneyOrZero, selectOnFocus } from "../numberInput";
 import {
     CATEGORY_LABELS,
     HALL_OPTIONAL_CATEGORIES,
@@ -123,7 +124,8 @@ export default function EditUnitView({
             pricePerNight: unit?.pricePerNight ?? unit?.price_per_night ?? "0.00",
             eventPricePerHour: unit?.eventPricePerHour ?? (unit as any)?.event_price_per_hour ?? "0.00",
             eventPricePerHalfDay: unit?.eventPricePerHalfDay ?? (unit as any)?.event_price_per_half_day ?? "0.00",
-            cautionFee: unit?.cautionFee ?? unit?.caution_fee ?? "0.00",
+            // Zero shows as an empty field, so typing a fee doesn't append to "0.00".
+            cautionFee: editableMoney(unit?.cautionFee ?? unit?.caution_fee),
             maxGuests: unit?.maxGuests ?? unit?.max_guests ?? 0,
             count: unit?.count ?? 0,
             isWholeProperty: unit?.isWholeProperty ?? unit?.is_whole_property ?? false,
@@ -155,7 +157,7 @@ export default function EditUnitView({
                 name: values.name,
                 description: values.description,
                 price_per_night: values.pricePerNight,
-                caution_fee: values.cautionFee,
+                caution_fee: moneyOrZero(values.cautionFee),
                 max_guests: values.maxGuests,
                 count: values.count,
                 is_whole_property: Boolean(values.isWholeProperty),
@@ -402,11 +404,11 @@ export default function EditUnitView({
                                         <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none transition-colors group-focus-within:text-primary text-zinc-400">
                                             <field.icon className="text-lg" />
                                         </div>
-                                        <input
+                                        <NumberField
                                             id={field.id}
-                                            type="number"
-                                            value={formik.values[field.id as keyof typeof formik.initialValues] as any}
-                                            onChange={(e) => formik.setFieldValue(field.id, Number(e.target.value))}
+                                            min={0}
+                                            value={formik.values[field.id as keyof typeof formik.initialValues] as number}
+                                            onChange={(n) => formik.setFieldValue(field.id, n)}
                                             className="w-full bg-zinc-50 border border-zinc-200 rounded-xl pl-11 pr-3 py-3 focus:ring-2 focus:ring-primary/10 focus:border-primary outline-none transition-all font-bold text-zinc-900"
                                         />
                                     </div>
@@ -429,11 +431,11 @@ export default function EditUnitView({
                                             <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none transition-colors group-focus-within:text-primary text-zinc-400">
                                                 <field.icon className="text-lg" />
                                             </div>
-                                            <input
+                                            <NumberField
                                                 id={field.id}
-                                                type="number"
-                                                value={formik.values[field.id as keyof typeof formik.initialValues] as any}
-                                                onChange={(e) => formik.setFieldValue(field.id, Number(e.target.value))}
+                                                min={0}
+                                                value={formik.values[field.id as keyof typeof formik.initialValues] as number}
+                                                onChange={(n) => formik.setFieldValue(field.id, n)}
                                                 className="w-full bg-zinc-50 border border-zinc-200 rounded-xl pl-11 pr-3 py-3 focus:ring-2 focus:ring-primary/10 focus:border-primary outline-none transition-all font-bold text-zinc-900"
                                             />
                                         </div>
@@ -456,11 +458,11 @@ export default function EditUnitView({
                                             <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none transition-colors group-focus-within:text-primary text-zinc-400">
                                                 <LuUsers className="text-lg" />
                                             </div>
-                                            <input
+                                            <NumberField
                                                 id="maxGuests"
-                                                type="number"
+                                                min={0}
                                                 value={formik.values.maxGuests}
-                                                onChange={(e) => formik.setFieldValue('maxGuests', Number(e.target.value))}
+                                                onChange={(n) => formik.setFieldValue('maxGuests', n)}
                                                 className="w-full bg-zinc-50 border border-zinc-200 rounded-xl pl-11 pr-3 py-3 focus:ring-2 focus:ring-primary/10 focus:border-primary outline-none transition-all font-bold text-zinc-900"
                                             />
                                         </div>
@@ -474,13 +476,11 @@ export default function EditUnitView({
                                         Number of Identical Units
                                     </label>
                                     <p className="text-[9px] text-zinc-400 ml-1 -mt-1">How many instances of this unit template exist</p>
-                                    <input
+                                    <NumberField
                                         id="count"
-                                        type="number"
-                                        min="0"
+                                        min={0}
                                         value={formik.values.count}
-                                        onChange={(e) => {
-                                            const newCount = Number(e.target.value);
+                                        onChange={(newCount) => {
                                             formik.setFieldValue('count', newCount);
                                             // Auto-uncheck whole property if count > 0
                                             if (newCount > 0 && formik.values.isWholeProperty) {
@@ -596,11 +596,12 @@ export default function EditUnitView({
                                     </div>
                                     <div className="w-full sm:w-1/3 space-y-2">
                                         <label className="text-[10px] font-bold text-zinc-500 uppercase tracking-wider ml-1">Amount (₦)</label>
-                                        <input
-                                            type="number"
+                                        <NumberField
+                                            decimal
+                                            min={0}
                                             placeholder="0.00"
-                                            value={fee.fee_amount || ""}
-                                            onChange={(e) => formik.setFieldValue(`additionalFees.${index}.fee_amount`, parseFloat(e.target.value) || 0)}
+                                            value={fee.fee_amount}
+                                            onChange={(n) => formik.setFieldValue(`additionalFees.${index}.fee_amount`, n)}
                                             className="w-full bg-zinc-50 border border-zinc-200 rounded-xl px-4 py-3 focus:ring-2 focus:ring-primary/10 focus:border-primary outline-none transition-all font-bold text-zinc-900"
                                         />
                                     </div>
@@ -736,11 +737,11 @@ export default function EditUnitView({
                                         </div>
                                         <input
                                             id="price-per-night"
-                                            type="number"
-                                            min="0.01"
-                                            step="0.01"
+                                            type="text"
+                                            inputMode="decimal"
                                             value={formik.values.pricePerNight}
-                                            onChange={(e) => formik.setFieldValue('pricePerNight', e.target.value)}
+                                            onFocus={selectOnFocus}
+                                            onChange={(e) => formik.setFieldValue('pricePerNight', cleanNumberText(e.target.value, true))}
                                             className="w-full bg-white/[0.04] border border-white/10 rounded-2xl pl-12 pr-4 py-4 focus:bg-white/[0.08] focus:border-primary/50 outline-none transition-all font-bold text-2xl text-white placeholder:text-zinc-800"
                                             placeholder="0.00"
                                         />
@@ -757,11 +758,11 @@ export default function EditUnitView({
                                         </div>
                                         <input
                                             id="caution-fee"
-                                            type="number"
-                                            min="0"
-                                            step="0.01"
+                                            type="text"
+                                            inputMode="decimal"
                                             value={formik.values.cautionFee}
-                                            onChange={(e) => formik.setFieldValue('cautionFee', e.target.value)}
+                                            onFocus={selectOnFocus}
+                                            onChange={(e) => formik.setFieldValue('cautionFee', cleanNumberText(e.target.value, true))}
                                             className="w-full bg-white/[0.04] border border-white/10 rounded-2xl pl-12 pr-4 py-4 focus:bg-white/[0.08] focus:border-primary/50 outline-none transition-all font-bold text-2xl text-white placeholder:text-zinc-800"
                                             placeholder="0.00"
                                         />
