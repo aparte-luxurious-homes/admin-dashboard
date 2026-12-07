@@ -551,8 +551,6 @@ Deleting anyway removes the unit but does NOT ` +
         (propertyData as any)?.extension_discount_policy ?? null,
       instalment_payment: (propertyData as any)?.instalment_payment ?? null,
       invite_friends_payment: (propertyData as any)?.invite_friends_payment ?? null,
-      agent_can_configure_payments:
-        (propertyData as any)?.agent_can_configure_payments ?? false,
     },
     onSubmit: (values: any) => {
       // Every selected name, attached stay amenities on a venue included.
@@ -591,7 +589,6 @@ Deleting anyway removes the unit but does NOT ` +
           ? {
               instalment_payment: values.instalment_payment,
               invite_friends_payment: values.invite_friends_payment,
-              agent_can_configure_payments: values.agent_can_configure_payments,
             }
           : {}),
       };

@@ -34,14 +34,6 @@ interface Props {
   inviteFriends: IInviteFriendsConfig | null;
   onInstalmentChange: (next: IInstalmentConfig | null) => void;
   onInviteFriendsChange: (next: IInviteFriendsConfig | null) => void;
-  /**
-   * Agents may only configure these once the owner has said so (PRD 4.2).
-   * `locked` renders everything read-only with an explanation.
-   */
-  locked: boolean;
-  /** Owner/admin only: whether the property's agent may configure payments. */
-  agentCanConfigure: boolean;
-  onAgentCanConfigureChange?: (next: boolean) => void;
 }
 
 /**
@@ -122,7 +114,6 @@ function SectionCard({
   title,
   description,
   enabled,
-  locked,
   onToggle,
   children,
 }: {
@@ -130,7 +121,6 @@ function SectionCard({
   title: string;
   description: string;
   enabled: boolean;
-  locked: boolean;
   onToggle: (next: boolean) => void;
   children: React.ReactNode;
 }) {
@@ -146,7 +136,6 @@ function SectionCard({
         </div>
         <CustomCheckbox
           checked={enabled}
-          disabled={locked}
           onChange={onToggle}
           label="Enable"
         />
@@ -165,9 +154,6 @@ export default function PaymentOptionsEditor({
   inviteFriends,
   onInstalmentChange,
   onInviteFriendsChange,
-  locked,
-  agentCanConfigure,
-  onAgentCanConfigureChange,
 }: Props) {
   const inst = instalment ?? DEFAULT_INSTALMENT_CONFIG;
   const invite = inviteFriends ?? DEFAULT_INVITE_FRIENDS_CONFIG;
@@ -195,7 +181,7 @@ export default function PaymentOptionsEditor({
           id="payment-options-heading"
           className="text-xl font-bold text-zinc-800"
         >
-          Payment options
+          Other payment options
         </h3>
         <p className="text-sm text-zinc-500 mt-1">
           Let guests pay in instalments or split the cost with friends. A guest
@@ -213,33 +199,12 @@ export default function PaymentOptionsEditor({
         </div>
       )}
 
-      {locked && (
-        <div className="mt-3 flex gap-2 rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2.5 text-xs text-zinc-600">
-          <Icon icon="solar:lock-keyhole-bold" className="mt-0.5 shrink-0" />
-          <span>
-            The property owner hasn&apos;t authorised agents to change payment
-            options. You can see the current settings but not edit them.
-          </span>
-        </div>
-      )}
-
-      {onAgentCanConfigureChange && (
-        <div className="mt-3 rounded-xl border border-zinc-100 bg-white px-4 py-3">
-          <CustomCheckbox
-            checked={agentCanConfigure}
-            onChange={onAgentCanConfigureChange}
-            label="Let the assigned agent configure payment options"
-          />
-        </div>
-      )}
-
       {/* Instalment Payment */}
       <SectionCard
         icon="solar:card-transfer-bold-duotone"
         title="Instalment payment"
         description="The guest pays part now and the balance later, by a deadline on or before check-in."
         enabled={!!instalment?.enabled}
-        locked={locked}
         onToggle={(on) => onInstalmentChange({ ...inst, enabled: on })}
       >
         <div>
@@ -255,7 +220,6 @@ export default function PaymentOptionsEditor({
               <button
                 key={p}
                 type="button"
-                disabled={locked}
                 aria-pressed={presetActive(p)}
                 onClick={() => patchInst({ initial_percentage: p })}
                 className={`rounded-full px-4 py-1.5 text-sm font-medium border transition-colors disabled:opacity-50 ${
@@ -279,7 +243,6 @@ export default function PaymentOptionsEditor({
               min={INITIAL_PERCENT_MIN}
               max={INITIAL_PERCENT_MAX}
               suffix="%"
-              disabled={locked}
               error={instErrors.initial_percentage}
               onCommit={(n) => patchInst({ initial_percentage: n })}
             />
@@ -311,7 +274,6 @@ export default function PaymentOptionsEditor({
               ? "days — at check-in"
               : "days before check-in"
           }
-          disabled={locked}
           error={instErrors.balance_deadline_days_before_checkin}
           onCommit={(n) =>
             patchInst({ balance_deadline_days_before_checkin: n })
@@ -356,7 +318,6 @@ export default function PaymentOptionsEditor({
         title="Invite friends to pay"
         description="A guest invites others to each pay their own share of one booking through individual payment links."
         enabled={!!inviteFriends?.enabled}
-        locked={locked}
         onToggle={(on) => onInviteFriendsChange({ ...invite, enabled: on })}
       >
         <div className="flex flex-wrap gap-6">
@@ -366,7 +327,6 @@ export default function PaymentOptionsEditor({
             value={invite.min_contributors}
             min={CONTRIBUTORS_MIN_ALLOWED}
             max={CONTRIBUTORS_MAX_ALLOWED}
-            disabled={locked}
             error={inviteErrors.min_contributors}
             onCommit={(n) => patchInvite({ min_contributors: n })}
           />
@@ -376,7 +336,6 @@ export default function PaymentOptionsEditor({
             value={invite.max_contributors}
             min={CONTRIBUTORS_MIN_ALLOWED}
             max={CONTRIBUTORS_MAX_ALLOWED}
-            disabled={locked}
             error={inviteErrors.max_contributors}
             onCommit={(n) => patchInvite({ max_contributors: n })}
           />
@@ -389,13 +348,11 @@ export default function PaymentOptionsEditor({
           <div className="flex flex-wrap gap-x-6 gap-y-2">
             <CustomCheckbox
               checked={invite.allow_equal_split}
-              disabled={locked}
               onChange={(v) => patchInvite({ allow_equal_split: v })}
               label="Equal shares"
             />
             <CustomCheckbox
               checked={invite.allow_custom_split}
-              disabled={locked}
               onChange={(v) => patchInvite({ allow_custom_split: v })}
               label="Custom amounts"
             />

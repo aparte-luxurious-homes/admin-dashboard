@@ -4,7 +4,6 @@ import { DiscountType, IDiscountPolicy } from "../types";
 import DiscountPolicyEditor from "../DiscountPolicyEditor";
 import { isVenue } from "../venue";
 import PaymentOptionsEditor from "../PaymentOptionsEditor";
-import { usePermissions } from "@/src/hooks/usePermissions";
 import { IInstalmentConfig, IInviteFriendsConfig } from "@/src/lib/types/flexPayments";
 
 interface StepDiscountsProps {
@@ -14,9 +13,10 @@ interface StepDiscountsProps {
 /**
  * Payments & Discounts: how the listing is paid for and priced down.
  *
- * Payment options (instalments, invite-friends) sit under the discounts so a
- * host sets everything about price and payment in one place. An agent may
- * change payment options only when the owner has authorised it.
+ * Other payment options (instalments, invite-friends) sit under the discounts
+ * so a host sets everything about price and payment in one place. The owner,
+ * staff and the property's agent may all set them; the agent needs no
+ * authorisation from the owner, who sees them on the property page.
  *
  * Property-wide discount policies.
  *
@@ -35,8 +35,6 @@ interface StepDiscountsProps {
  * the extension policy is not offered for them.
  */
 export default function StepDiscounts({ formik }: StepDiscountsProps) {
-  const { isAgent } = usePermissions();
-  const agentCanConfigure = Boolean(formik.values.agent_can_configure_payments);
   const venue = isVenue(formik.values.property_type ?? formik.values.type);
   const bind = (field: string) => ({
     value: formik.values[field] as IDiscountPolicy | null,
@@ -85,13 +83,6 @@ export default function StepDiscounts({ formik }: StepDiscountsProps) {
         inviteFriends={formik.values.invite_friends_payment as IInviteFriendsConfig | null}
         onInstalmentChange={(next) => formik.setFieldValue("instalment_payment", next)}
         onInviteFriendsChange={(next) => formik.setFieldValue("invite_friends_payment", next)}
-        locked={isAgent && !agentCanConfigure}
-        agentCanConfigure={agentCanConfigure}
-        // Owners and admins decide whether the agent may touch these; an agent
-        // can't grant themselves that.
-        onAgentCanConfigureChange={
-          isAgent ? undefined : (next) => formik.setFieldValue("agent_can_configure_payments", next)
-        }
       />
     </div>
   );

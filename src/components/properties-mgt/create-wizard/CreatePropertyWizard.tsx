@@ -230,7 +230,6 @@ export default function CreatePropertyWizard() {
           // Drafts saved before payment options existed carry none of these.
           instalment_payment: draft.values.instalment_payment ?? null,
           invite_friends_payment: draft.values.invite_friends_payment ?? null,
-          agent_can_configure_payments: draft.values.agent_can_configure_payments ?? false,
         }
       : undefined) ?? {
       name: "",
@@ -263,7 +262,6 @@ export default function CreatePropertyWizard() {
       extension_discount_policy: null,
       instalment_payment: null,
       invite_friends_payment: null,
-      agent_can_configure_payments: false,
       amenities: [],
       amenityIds: [],
       event_types: [],
@@ -642,7 +640,6 @@ export default function CreatePropertyWizard() {
         ? {
             instalment_payment: values.instalment_payment,
             invite_friends_payment: values.invite_friends_payment,
-            agent_can_configure_payments: values.agent_can_configure_payments,
           }
         : {}),
     };

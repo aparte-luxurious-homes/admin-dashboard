@@ -61,6 +61,7 @@ import { GetAllUsers } from "@/src/lib/request-handlers/userMgt";
 import Spinner from "../../ui/Spinner";
 import { formatDate } from "@/src/lib/utils";
 import DiscountProposalModal from "./DiscountProposalModal";
+import PaymentOptionsSummary from "./PaymentOptionsSummary";
 import PublishToLinkCard from "@/src/components/links/PublishToLinkCard";
 import { headlineUnitLabel, hoursLabel, isVenue } from "../venue";
 
@@ -514,6 +515,12 @@ export default function PropertyDetailsView({
                         />
                       )}
                     </section>
+
+                    {/* ── Other payment options ── */}
+                    <PaymentOptionsSummary
+                      instalment={property?.instalment_payment}
+                      inviteFriends={property?.invite_friends_payment}
+                    />
 
                     {/* ── Documents ── */}
                     <section>
