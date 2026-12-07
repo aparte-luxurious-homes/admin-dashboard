@@ -244,7 +244,6 @@ export type PropertyFormValues = {
     // enabled:false keeps the owner's numbers if they switch it back on.
     instalment_payment: IInstalmentConfig | null;
     invite_friends_payment: IInviteFriendsConfig | null;
-    agent_can_configure_payments: boolean;
     amenities: string[];
     amenityIds: string[];
     event_types: string[];
