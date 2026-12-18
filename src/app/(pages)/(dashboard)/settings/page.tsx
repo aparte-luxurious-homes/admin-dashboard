@@ -3,7 +3,7 @@
 import SettingCard from "@/src/components/settings-card/settingscard";
 import Grid from "@mui/material/Grid2";
 import { useAuth } from "@/src/hooks/useAuth";
-import { MdOutlineAccountCircle, MdSecurity, MdPayments, MdOutlinePhonelinkLock } from "react-icons/md";
+import { MdOutlineAccountCircle, MdSecurity, MdPayments, MdOutlinePhonelinkLock, MdOutlineBadge } from "react-icons/md";
 import { IoGitNetworkOutline } from "react-icons/io5";
 import { UserRole } from "@/src/lib/enums";
 
@@ -60,6 +60,13 @@ const SettingsPage = () => {
             description: "Require owners, agents and guests to confirm their phone by SMS",
             route: "/settings/phone-verification",
             icon: <MdOutlinePhonelinkLock size={32} />,
+          },
+          // Agent ID card: the issuer signature and template versions.
+          {
+            title: "Agent ID cards",
+            description: "Upload the signature printed on agent ID cards and manage the card template",
+            route: "/settings/id-card",
+            icon: <MdOutlineBadge size={32} />,
           },
         ]
       : []),

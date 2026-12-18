@@ -55,6 +55,10 @@ export const PAGE_ROUTES = {
         myLink: {
             base: '/my-link',
         },
+        // The agent's temporary ID card (upload photo, download PNG / PDF).
+        idCard: {
+            base: '/id-card',
+        },
         referrals: {
             base: '/referrals',
             agentStats: '/referrals/stats',
