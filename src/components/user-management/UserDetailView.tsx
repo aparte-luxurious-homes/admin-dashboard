@@ -14,6 +14,7 @@ import UserEditDrawer from "./UserEditDrawer";
 import { useUserDetail } from "./useUserDetail";
 import { RoleConfig } from "./user-detail.types";
 import AgentNetworkCard from "./AgentNetworkCard";
+import AgentIdCardPanel from "@/src/components/id-card-mgt/AgentIdCardPanel";
 import { useNetworkEnabled } from "@/src/lib/request-handlers/platformMgt";
 
 interface UserDetailViewProps {
@@ -100,6 +101,7 @@ const UserDetailView: React.FC<UserDetailViewProps> = ({ roleConfig }) => {
             {networkEnabled && roleConfig.role === "AGENT" && id && (
               <AgentNetworkCard userId={String(id)} />
             )}
+            {roleConfig.role === "AGENT" && id && <AgentIdCardPanel userId={String(id)} />}
             <UserDetailsPanel user={user} onUpdated={refetch} />
             <KycReviewPanel user={user} onUpdate={refetch} />
             <KycHistoryTimeline userId={String(id)} />

@@ -421,6 +421,28 @@ export const API_ROUTES = {
             export: '/reports/agents/bookings/export',
         }
     },
+    // Agent ID card (api-v1 services/credentials/card_router.py). The card is
+    // the agent's verify credential: same code, same status, same revocation.
+    idCard: {
+        // The calling agent's own card. preview = filled HTML for a sandboxed
+        // iframe; download returns PNG / PDF bytes (fetch as a blob).
+        mine: '/credentials/me/card',
+        minePreview: '/credentials/me/card/preview',
+        minePhoto: '/credentials/me/card/photo',
+        mineDownload: (format: 'png' | 'pdf') => `/credentials/me/card/download?format=${format}`,
+        // Staff: one agent's card.
+        byUser: (userId: string) => `/credentials/by-user/${userId}/card`,
+        card: (agentCode: string) => `/credentials/${encodeURIComponent(agentCode)}/card`,
+        cardPreview: (agentCode: string) => `/credentials/${encodeURIComponent(agentCode)}/card/preview`,
+        cardPhoto: (agentCode: string) => `/credentials/${encodeURIComponent(agentCode)}/card/photo`,
+        // Revoke / reinstate: PATCH {status} on the credential itself.
+        credential: (agentCode: string) => `/credentials/${encodeURIComponent(agentCode)}`,
+        // Admin settings: the issuer signature and template versions.
+        settings: '/credentials/card-settings',
+        signature: '/credentials/card-settings/signature',
+        templates: '/credentials/card-settings/templates',
+        activateTemplate: (version: number) => `/credentials/card-settings/templates/${version}/activate`,
+    },
     // Aparte Link — the owner/agent's public catalog page at aparte.ng/@handle
     links: {
         myCatalog: '/links/catalogs/me',

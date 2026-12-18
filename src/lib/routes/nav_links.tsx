@@ -79,6 +79,17 @@ export const NAV_LINKS: ILink[] = [
         children: undefined,
     },
     {
+        // Agents only. Unapproved agents never reach the dashboard (the API's
+        // agent gate), so "every agent who sees this" = every verified agent.
+        name: 'ID Card',
+        pathName: 'id-card',
+        link: PAGE_ROUTES.dashboard.idCard.base,
+        icon: <Icon icon="lucide:id-card" width={20} color="white" />,
+        allow: [UserRole.AGENT],
+        secondary: false,
+        children: undefined,
+    },
+    {
         name: 'User Management',
         pathName: 'user-management',
         link: PAGE_ROUTES.dashboard.userManagement.guests.base,
