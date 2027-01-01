@@ -482,6 +482,26 @@ export const API_ROUTES = {
         actions: '/owner/actions',
         agents: (windowDays = 90) => `/owner/agents/performance?window_days=${windowDays}`,
     },
+    // An owner's front desk (api-v1 services/receptionists).
+    receptionists: {
+        base: '/receptionists',
+        one: (id: string) => `/receptionists/${id}`,
+        pause: (id: string) => `/receptionists/${id}/pause`,
+        resume: (id: string) => `/receptionists/${id}/resume`,
+        resendInvite: (id: string) => `/receptionists/${id}/resend-invite`,
+        activity: '/receptionists/activity',
+        approvals: '/receptionists/approvals',
+        approval: (id: string) => `/receptionists/approvals/${id}`,
+        approve: (id: string) => `/receptionists/approvals/${id}/approve`,
+        decline: (id: string) => `/receptionists/approvals/${id}/decline`,
+        me: '/receptionists/me',
+        myRequests: '/receptionists/me/requests',
+        withdraw: (id: string) => `/receptionists/me/requests/${id}/withdraw`,
+        resubmit: (id: string) => `/receptionists/me/requests/${id}/resubmit`,
+        invitation: (token: string) => `/receptionists/invitations/${encodeURIComponent(token)}`,
+        invitationCode: (token: string) => `/receptionists/invitations/${encodeURIComponent(token)}/code`,
+        acceptInvitation: (token: string) => `/receptionists/invitations/${encodeURIComponent(token)}/accept`,
+    },
 };
 
 

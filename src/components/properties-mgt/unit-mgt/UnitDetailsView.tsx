@@ -42,6 +42,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import AvailabilityCalendar from "./AvailabilityCalendar";
 import { format, addMonths } from "date-fns";
 import CalendarSyncView from "./CalendarSyncView";
+import { usePermissions } from "@/src/hooks/usePermissions";
 import { GetExternalBookings } from "@/src/lib/request-handlers/icalMgt";
 
 export default function UnitDetailsView({
@@ -53,6 +54,9 @@ export default function UnitDetailsView({
 }) {
   const dispatch = useDispatch();
   const { data, isLoading } = GetSinglePropertyUnit(propertyId, unitId);
+  // A receptionist suggests edits (the owner approves them); deleting units
+  // and connecting channel calendars stay the owner's.
+  const { isReceptionist, canEditPrices, canEditListing } = usePermissions();
   const { mutate: deleteMutation, isPending: deleteIsPending } =
     DeletePropertyUnit();
   const router = useRouter();
@@ -80,7 +84,7 @@ export default function UnitDetailsView({
   const { mutate: saveAvailability, isPending: isSavingAvailability } =
     CreateUnitAvailability();
 
-  const { data: externalBookingsData } = GetExternalBookings(unitId);
+  const { data: externalBookingsData } = GetExternalBookings(unitId, !isReceptionist);
   const externalBookings = externalBookingsData?.data?.data || [];
 
   const setQueryParam = (key: string, value: string) => {
@@ -463,7 +467,7 @@ export default function UnitDetailsView({
               </section>
 
               {/* Calendar Sync Section */}
-              <CalendarSyncView unitId={unitId} />
+              {!isReceptionist && <CalendarSyncView unitId={unitId} />}
             </div>
 
             {/* Sidebar Column */}
@@ -576,6 +580,7 @@ export default function UnitDetailsView({
                     <span>See Unit Bookings</span>
                   </Link>
                   <div className="flex gap-1 sm:gap-2">
+                    {(canEditPrices || canEditListing) && (
                     <button
                       onClick={() => {
                         setEditMode(true);
@@ -584,8 +589,10 @@ export default function UnitDetailsView({
                       className="flex-1 h-7 sm:h-8 lg:h-9 bg-zinc-900 text-white font-semibold rounded-md sm:rounded-lg hover:bg-zinc-800 transition-all shadow-sm flex items-center justify-center gap-1 sm:gap-2 active:scale-[0.98] text-[8px] sm:text-[10px] uppercase tracking-wider"
                     >
                       <HiOutlinePencilAlt className="text-xs sm:text-sm lg:text-base" />
-                      <span>Edit</span>
+                      <span>{isReceptionist ? "Suggest changes" : "Edit"}</span>
                     </button>
+                    )}
+                    {!isReceptionist && (
                     <button
                       onClick={handleDelete}
                       className="flex-1 h-7 sm:h-8 lg:h-9 bg-red-50 text-red-600 font-semibold rounded-md sm:rounded-lg hover:bg-red-100 transition-all flex items-center justify-center border border-red-100 gap-1 sm:gap-2 active:scale-[0.98] text-[8px] sm:text-[10px] uppercase tracking-wider"
@@ -593,6 +600,7 @@ export default function UnitDetailsView({
                       <TrashIcon className="w-2.5 sm:w-3" color="#dc2626" />
                       <span>Delete</span>
                     </button>
+                    )}
                   </div>
                 </div>
               </div>

@@ -31,6 +31,8 @@ import {
 } from "@/src/lib/request-handlers/bookingMgt";
 import Spinner from "../../ui/Spinner";
 import { useAuth } from "@/src/hooks/useAuth";
+import { usePermissions } from "@/src/hooks/usePermissions";
+import { actingOwnerId, effectiveRole } from "@/src/lib/receptionist";
 import { UserRole } from "@/src/lib/enums";
 import toast from "react-hot-toast";
 import { useMediaQuery } from "@mui/material";
@@ -101,17 +103,27 @@ export default function CreateBookingView() {
 
   // Queries — agents and staff book on behalf of guests anywhere, so they need
   // the full public catalog. Owners only ever book their own properties (the
-  // API refuses anything else), so they keep the scope-to-self view.
-  const isOwner = user?.role === UserRole.OWNER;
+  // API refuses anything else), so they keep the scope-to-self view. A
+  // receptionist books as their owner, on the properties they were given.
+  const isOwner = effectiveRole(user) === UserRole.OWNER;
+  const {
+    isReceptionist,
+    canCreateOfflineBooking,
+    canCreateOnlineBooking,
+  } = usePermissions();
   const { data: propertyList, isLoading: propertiesLoading } = GetAllProperties(
     propPage,
     propSize,
     propertySearchTerm,
     isOwner ? UserRole.OWNER : undefined,
-    isOwner ? user?.id : undefined,
+    isOwner ? actingOwnerId(user) : undefined,
     null,
     !isOwner,
   );
+  // What this person may take: agents online only (above); a receptionist
+  // what the owner switched on.
+  const offlineAllowed = !isAgent && canCreateOfflineBooking;
+  const onlineAllowed = isAgent || canCreateOnlineBooking;
   const { data: guestLookupResult, isLoading: guestLookupLoading } =
     GuestLookup(guestSearchTerm);
   const { data: newGuestDuplicateResult, isLoading: newGuestLookupLoading } =
@@ -168,8 +180,9 @@ export default function CreateBookingView() {
       guests_count: 1,
       unit_count: 0,
       total_price: 0,
-      // Agents can only use the online/gateway flow.
-      payment_method: isAgent ? "online" : "cash",
+      // Agents can only use the online/gateway flow; so can a receptionist
+      // the owner gave online bookings only.
+      payment_method: isAgent || (isReceptionist && !canCreateOfflineBooking) ? "online" : "cash",
       payment_proof_url: "",
       payment_notes: "",
       mark_as_paid: false,
@@ -177,7 +190,7 @@ export default function CreateBookingView() {
       // behalf of a guest who can't otherwise discover the checkout URL. Backend
       // also generates the link regardless; this just controls email + SMS
       // notification.
-      send_payment_link: isAgent,
+      send_payment_link: isAgent || (isReceptionist && !canCreateOfflineBooking),
       // Agents only: pay now from the agent's own wallet instead of sending
       // the guest a payment link (payment_method "wallet").
       pay_from_wallet: false,
@@ -1661,7 +1674,7 @@ export default function CreateBookingView() {
                 </div>
 
                 <div className="space-y-3">
-                  {!isAgent && (
+                  {offlineAllowed && (
                     <div
                       className="flex items-center gap-3 bg-zinc-50 p-3 rounded-lg border border-zinc-200 cursor-pointer hover:bg-zinc-100 transition-colors"
                       onClick={() => {
@@ -1760,6 +1773,13 @@ export default function CreateBookingView() {
                         </p>
                       )}
                     </div>
+                  ) : !onlineAllowed ? (
+                    // A receptionist with offline bookings only: the guest
+                    // pays at the property, never by link.
+                    <p className="text-xs text-zinc-500">
+                      The guest pays at the property. Mark it as paid once you
+                      have collected the money.
+                    </p>
                   ) : (
                     <div
                       className={`flex items-start gap-3 p-3 rounded-lg border transition-colors ${

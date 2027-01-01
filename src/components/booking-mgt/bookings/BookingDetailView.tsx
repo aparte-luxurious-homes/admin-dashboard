@@ -41,7 +41,10 @@ export default function BookingDetailView({ bookingId }: { bookingId: string }) 
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const router = useRouter();
-  const { isOwner } = usePermissions();
+  // A receptionist gets the owner's view but not the owner's disputes, and
+  // editing a booking is not something the owner can give them.
+  const { isOwner: isOwnerRole, isReceptionist } = usePermissions();
+  const isOwner = isOwnerRole && !isReceptionist;
   const { user } = useAuth();
   // Who earns what across agents and mentors: admins and operations admins only.
   const canSeeCommissionSplit = [UserRole.ADMIN, UserRole.SUPER_ADMIN, UserRole.OPERATIONS_ADMIN]
@@ -197,7 +200,7 @@ export default function BookingDetailView({ bookingId }: { bookingId: string }) 
             <BookingHeader
               booking={booking}
               isOwner={isOwner}
-              onEdit={handleEdit}
+              onEdit={isReceptionist ? undefined : handleEdit}
               onPrint={() => setShowPrintPreview(true)}
               onRaiseDispute={() => setIsDisputeModalOpen(true)}
             />

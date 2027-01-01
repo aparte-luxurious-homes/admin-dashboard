@@ -1,6 +1,7 @@
 'use client'
 
 import { MESSAGES } from '@/src/lib/messages';
+import { RECEPTIONIST_PERMISSIONS, actingOwnerId, deskCan, effectiveRole } from "@/src/lib/receptionist";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTableState } from "@/src/hooks/useTableState";
 import { ArrowIcon, DotsIcon, FilterIcon, PrinterIcon, SearchIcon, TrashIcon } from "../../icons";
@@ -44,7 +45,7 @@ export default function PropertiesTable() {
     const statusFilter = (table.filters.status || 'all') as StatusFilter;
     const isVerifiedParam = statusFilter === 'all' ? null : statusFilter === 'verified';
     const { data: properties, isLoading, refetch: refetchProperties } = GetAllProperties(
-        page, 10, debouncedSearch, user?.role || UserRole.GUEST, user?.id,
+        page, 10, debouncedSearch, effectiveRole(user) || UserRole.GUEST, actingOwnerId(user),
         isVerifiedParam, false, sort || 'recent',
     );
     const [propertyList, setPropertyList] = useState<IProperty[]>([]);
@@ -178,6 +179,7 @@ export default function PropertiesTable() {
                             <h1 className="text-lg sm:text-xl font-semibold text-gray-900">Property Listings</h1>
                             <p className="text-xs sm:text-sm text-gray-500 mt-1">Manage all properties and their verification status</p>
                         </div>
+                        {deskCan(user, RECEPTIONIST_PERMISSIONS.addProperties) && (
                         <Link
                             href={`${PAGE_ROUTES.dashboard.propertyManagement.allProperties.create}`}
                             className="px-4 py-2 bg-primary hover:bg-primary/90 text-white text-sm font-medium rounded-lg flex items-center gap-2"
@@ -185,6 +187,7 @@ export default function PropertiesTable() {
                             <FiPlus className="w-4 h-4" />
                             <span>New Property</span>
                         </Link>
+                        )}
                     </div>
                     <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
                         <div className="flex-1 max-w-md relative">

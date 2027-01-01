@@ -21,6 +21,7 @@ import {
     type BlockReason,
 } from "@/src/lib/request-handlers/ownerHomeMgt";
 import type { CalendarSelection, DaySelection, NightSelection } from "./OwnerCalendar";
+import { usePermissions } from "@/src/hooks/usePermissions";
 
 const MAX_NIGHTS = 30;
 
@@ -80,6 +81,8 @@ function SheetBody({
     selection: CalendarSelection;
     onClose: () => void;
 }) {
+    // Hooks first: the branches below return early.
+    const { canEditCalendar } = usePermissions();
     if (selection.kind === "day") return <DayBreakdown selection={selection} />;
 
     const { night, unit, booking } = selection;
@@ -149,7 +152,8 @@ function SheetBody({
             </>
         );
     }
-    if (night.state === "OPEN" && night.writable) {
+    // A receptionist without "edit the calendar" reads nights, never closes them.
+    if (night.state === "OPEN" && night.writable && canEditCalendar) {
         return <CloseForm selection={selection} onClose={onClose} />;
     }
     // Open, but not ours to close from here (a past night, or a multi-room
@@ -324,8 +328,13 @@ function StayDetail({
 
             <div>
                 <Row label="Guest paid" value={formatNgn(booking.guest_paid)} />
-                <Row label="Platform fee" value={formatNgn(booking.platform_fee)} />
-                <Row label="Your share" value={formatNgn(booking.your_share)} />
+                {/* Blank for a receptionist the owner did not show earnings to. */}
+                {booking.platform_fee !== "" && (
+                    <Row label="Platform fee" value={formatNgn(booking.platform_fee)} />
+                )}
+                {booking.your_share !== "" && (
+                    <Row label="Your share" value={formatNgn(booking.your_share)} />
+                )}
                 {booking.agent_name && <Row label="Agent" value={booking.agent_name} />}
                 <Row label="Reference" value={booking.reference} />
             </div>
@@ -358,6 +367,7 @@ function ClosedDetail({
 }) {
     const { night, unit } = selection;
     const reopen = ReopenNights();
+    const { canEditCalendar } = usePermissions();
 
     const reason =
         night.state === "OFFLINE" ? "Booked another way" : "Kept for yourself";
@@ -395,7 +405,7 @@ function ClosedDetail({
 
             {night.note && <p className="text-sm text-gray-600">&ldquo;{night.note}&rdquo;</p>}
 
-            {night.reopenable ? (
+            {night.reopenable && canEditCalendar ? (
                 <div className="flex gap-2.5">
                     <button
                         type="button"

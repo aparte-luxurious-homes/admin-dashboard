@@ -12,6 +12,30 @@ import { useRouter } from "next/navigation";
 import { PAGE_ROUTES } from "../lib/routes/page_routes";
 import { RootState } from "../lib/store";
 import { UserRole } from "../lib/enums";
+import { isReceptionist, syncReceptionistMode } from "../lib/receptionist";
+
+/**
+ * A guest account is let in only as a receptionist with active access. Paused
+ * access is refused with the reason (the owner can resume it); a plain guest
+ * gets the account-switch offer, as before.
+ */
+const assertDashboardAccount = (user: IUser, token: string): void => {
+  if (user.role !== UserRole.GUEST) return;
+  if (isReceptionist(user)) {
+    if (user.receptionist!.status === "PAUSED") {
+      throw new Error(
+        "The owner has paused your receptionist access. Ask them to resume it."
+      );
+    }
+    if (!user.receptionist!.owner?.active) {
+      throw new Error(
+        "The owner's account is not active, so receptionist access is unavailable."
+      );
+    }
+    return;
+  }
+  throw new GuestAccountError(token, user);
+};
 
 
 /**
@@ -58,8 +82,9 @@ export const setAuthCookie = (token: string) => {
 export const fetchUser = async (): Promise<IUser> => {
   const response = await axiosRequest.get("/profile");
   const user = response.data.data;
+  syncReceptionistMode(user);
 
-  if (user.role === UserRole.GUEST) {
+  if (user.role === UserRole.GUEST && !(isReceptionist(user) && user.receptionist.status === "ACTIVE")) {
     Cookies.remove("token");
     // Zone standing is per-account. Leaving this behind lets the next agent to
     // log in on this browser inherit a former lead's zone navigation.
@@ -135,15 +160,15 @@ export const useLogin = () => {
       }
 
       // A guest never gets a dashboard session, but may switch the account
-      // type; the login page catches this and offers it.
-      if (payload.user.role === UserRole.GUEST) {
-        throw new GuestAccountError(payload.authorization.token, payload.user);
-      }
+      // type; the login page catches this and offers it. A receptionist is
+      // the exception (src/lib/receptionist.ts).
+      assertDashboardAccount(payload.user, payload.authorization.token);
 
       // An unapproved agent still logs in. AgentAccessGate tells them about
       // KYC once they are signed in; refusing here read as "wrong password".
 
       setAuthCookie(payload.authorization.token);
+      syncReceptionistMode(payload.user);
       return payload.user;
     },
     onSuccess: async (user) => {
@@ -231,11 +256,10 @@ export const useVerifyPhoneOtp = () => {
         throw new Error("Invalid verify response from server");
       }
 
-      if (payload.user.role === UserRole.GUEST) {
-        throw new GuestAccountError(payload.authorization.token, payload.user);
-      }
+      assertDashboardAccount(payload.user, payload.authorization.token);
 
       setAuthCookie(payload.authorization.token);
+      syncReceptionistMode(payload.user);
       return payload.user;
     },
     onSuccess: async (user) => {
@@ -267,6 +291,7 @@ export const useLogout = () => {
     },
     onSuccess: () => {
       dispatch(clearUser());
+      syncReceptionistMode(null);
       queryClient.setQueryData(["authUser"], null);
       // Redirect to login after logout
       window.location.href = PAGE_ROUTES.auth.login;

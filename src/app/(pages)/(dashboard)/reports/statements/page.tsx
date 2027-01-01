@@ -4,16 +4,22 @@ import React, { useState } from "react";
 import BookingReportsTab from "@/src/components/reports-mgt/BookingReportsTab";
 import HistoryTab from "@/src/components/reports-mgt/HistoryTab";
 import { InfoIcon } from "lucide-react";
+import { usePermissions } from "@/src/hooks/usePermissions";
 
 type TabId = "reports" | "history";
 
 export default function OwnerReportsPage() {
-  const [activeTab, setActiveTab] = useState<TabId>("reports");
+  // A receptionist with "see your earnings" reads the owner's monthly
+  // statements; booking exports stay the owner's (the API refuses them).
+  const { isReceptionist } = usePermissions();
+  const [activeTab, setActiveTab] = useState<TabId>(isReceptionist ? "history" : "reports");
 
-  const tabs = [
-    { id: "reports", label: "Booking Reports" },
-    { id: "history", label: "History" },
-  ] as const;
+  const tabs = (isReceptionist
+    ? [{ id: "history", label: "History" }]
+    : [
+        { id: "reports", label: "Booking Reports" },
+        { id: "history", label: "History" },
+      ]) as ReadonlyArray<{ id: TabId; label: string }>;
 
   return (
     <div className="flex flex-col gap-6 p-4 md:p-8">

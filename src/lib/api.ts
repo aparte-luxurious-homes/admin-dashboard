@@ -2,8 +2,15 @@
 
 import axios from "axios";
 import Cookies from "js-cookie";
+import toast from "react-hot-toast";
 import { BASE_API_URL } from "./routes/endpoints";
 import { PAGE_ROUTES } from "./routes/page_routes";
+import {
+  RECEPTIONIST_ACCESS_CODES,
+  RECEPTIONIST_HEADER,
+  receptionistModeOn,
+  syncReceptionistMode,
+} from "./receptionist";
 
 const axiosRequest = axios.create({
   baseURL: BASE_API_URL,
@@ -45,6 +52,11 @@ axiosRequest.interceptors.request.use((config) => {
   if (token && !config.headers.Authorization) {
     config.headers.Authorization = `Bearer ${token}`;
   }
+  // A receptionist works as their owner. The API only honours this on the
+  // routes the owner opened for them (src/lib/receptionist.ts).
+  if (receptionistModeOn() && !config.headers[RECEPTIONIST_HEADER]) {
+    config.headers[RECEPTIONIST_HEADER] = "1";
+  }
   // Strip empty query params like role=& is_verified=
   if (typeof config.url === 'string') {
     // Remove occurrences of ?role=& or &role=& (same for is_verified)
@@ -80,9 +92,56 @@ let isRedirecting = false;
 const NON_SESSION_AUTH_PATHS = ['/jobs/', '/admin/platform/features/'];
 
 // 🔹 Handle token expiration (401 errors) + PROFILE_INCOMPLETE (403) redirects
+// A receptionist's change that waits for the owner comes back 202. Every edit
+// form then says "updated successfully", which would be untrue: nothing has
+// changed yet. Rather than teach dozens of forms the 202, the approval notice
+// is shown here and, for a few seconds after it, the forms' own success
+// toasts are dropped. Only a 202 opens that window, and only receptionists
+// ever get one, so nobody else's messages are touched.
+const PENDING_TOAST_ID = "receptionist-pending-approval";
+let pendingApprovalUntil = 0;
+const originalSuccess = toast.success;
+toast.success = ((message: any, options?: any) => {
+  if (Date.now() < pendingApprovalUntil && options?.id !== PENDING_TOAST_ID) {
+    return options?.id ?? PENDING_TOAST_ID;
+  }
+  return originalSuccess(message, options);
+}) as typeof toast.success;
+
 axiosRequest.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    if (response.status === 202 && response.data?.data?.pending_approval) {
+      pendingApprovalUntil = Date.now() + 4000;
+      originalSuccess(
+        response.data?.message || "Sent to the owner for approval.",
+        { id: PENDING_TOAST_ID, duration: 6000 }
+      );
+    }
+    return response;
+  },
   async (error) => {
+    // A receptionist whose access was paused or ended: leave the dashboard,
+    // and say why on the login page. Their own account is untouched.
+    if (error.response?.status === 403) {
+      const detail = error.response?.data?.detail;
+      const code = typeof detail === "object" ? detail?.code : undefined;
+      if (code && RECEPTIONIST_ACCESS_CODES.has(code) && !isRedirecting) {
+        isRedirecting = true;
+        Cookies.remove("token");
+        syncReceptionistMode(null);
+        try {
+          const { store } = await import("./store");
+          const { clearUser } = await import("./slices/authSlice");
+          store.dispatch(clearUser());
+        } catch {
+          // best effort
+        }
+        const reason = code === "RECEPTIONIST_ACCESS_PAUSED" ? "receptionist_paused" : "receptionist_ended";
+        window.location.href = `${PAGE_ROUTES.auth.login}?reason=${reason}`;
+        return Promise.reject(error);
+      }
+    }
+
     // PROFILE_INCOMPLETE — last-resort handler. Most call sites (property
     // create, booking-on-behalf) render an inline dialog, so the user
     // already has context. This interceptor only fires for stray fetches

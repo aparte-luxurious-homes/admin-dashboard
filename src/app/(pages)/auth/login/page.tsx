@@ -72,6 +72,13 @@ export default function Login() {
   // Sent here by the API client after the phone gate ended a session (or by
   // the token hand-off below): say why, so it doesn't read as a random logout.
   const showPhoneReauthNotice = searchParams.get("reason") === PHONE_REAUTH_REASON;
+  // Sent here when a receptionist's access was paused or ended (src/lib/api.ts).
+  const receptionistNotice =
+    searchParams.get("reason") === "receptionist_paused"
+      ? "The owner has paused your receptionist access. You can sign in again once they resume it."
+      : searchParams.get("reason") === "receptionist_ended"
+        ? "Your receptionist access has ended. Ask the owner if this is a mistake."
+        : null;
   const togglePassword = () => {
     if (passwordType === "password") {
       setPasswordType("text");
@@ -309,6 +316,15 @@ export default function Login() {
               <p className="text-sm text-gray-700">
                 For your security, sign in again and confirm your phone number.
               </p>
+            </div>
+          )}
+          {receptionistNotice && (
+            <div
+              role="status"
+              className="flex items-start gap-3 p-3 bg-amber-50 border border-amber-200 rounded-lg"
+            >
+              <Icon icon="solar:user-id-linear" className="w-5 h-5 text-amber-700 mt-0.5 shrink-0" />
+              <p className="text-sm text-gray-700">{receptionistNotice}</p>
             </div>
           )}
           <div>

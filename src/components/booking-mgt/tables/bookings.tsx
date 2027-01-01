@@ -25,6 +25,7 @@ import BookingCard from "../BookingCard";
 import PullToRefresh from "../../mobile/PullToRefresh";
 import BookingAttributionChip from "../bookings/AttributionChip";
 import WhatsAppSourceChip from "../bookings/WhatsAppSourceChip";
+import { usePermissions } from "@/src/hooks/usePermissions";
 
 export default function BookingsTable({
     unitId,
@@ -34,6 +35,8 @@ export default function BookingsTable({
     mode?: 'all' | 'requests',
 }) {
     const isRequestsMode = mode === 'requests';
+    // A receptionist sees "New booking" only with a booking switch on.
+    const { canCreateBooking } = usePermissions();
 
     // Search / filters / sort / page all live in the URL — see useTableState.
     // Previously these were useState, so opening a booking and pressing Back
@@ -164,7 +167,7 @@ export default function BookingsTable({
                                     : unitId ? "View and manage bookings for this specific unit" : "Manage and track all property bookings"}
                             </p>
                         </div>
-                        {!isRequestsMode && (
+                        {!isRequestsMode && canCreateBooking && (
                             <Link
                                 href={`${PAGE_ROUTES.dashboard.bookingManagement.bookings.create}`}
                                 className="px-4 py-2 bg-primary hover:bg-primary/90 text-white text-sm font-medium rounded-lg flex items-center gap-2"

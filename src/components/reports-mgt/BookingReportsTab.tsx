@@ -13,6 +13,7 @@ import { FiDownload, FiMail } from "react-icons/fi";
 import Spinner from "@/src/components/ui/Spinner";
 import { UserRole } from "@/src/lib/enums";
 import { useAuth } from "@/src/hooks/useAuth";
+import { actingOwnerId, effectiveRole } from "@/src/lib/receptionist";
 
 export default function BookingReportsTab({ targetOwnerId }: { targetOwnerId?: string }) {
     const { user } = useAuth();
@@ -25,9 +26,9 @@ export default function BookingReportsTab({ targetOwnerId }: { targetOwnerId?: s
     const [exportingFormat, setExportingFormat] = useState<string | null>(null);
 
     // Fetch properties for the dropdown
-    const { data: propertiesData } = GetAllProperties(1, 100, "", user?.role as UserRole, user?.id);
+    const { data: propertiesData } = GetAllProperties(1, 100, "", effectiveRole(user) as UserRole, actingOwnerId(user));
     const properties = propertiesData?.data?.data?.items || [];
-    const emailed = receivesReportsByEmail(user?.role);
+    const emailed = receivesReportsByEmail(effectiveRole(user));
     const ActionIcon = emailed ? FiMail : FiDownload;
 
     const handleExport = async (formatType: 'pdf' | 'csv' | 'xlsx') => {
@@ -51,7 +52,7 @@ export default function BookingReportsTab({ targetOwnerId }: { targetOwnerId?: s
             const query = queryParams.toString();
             const url = query ? `${baseUrl}?${query}` : baseUrl;
 
-            notifyReportOutcome(await requestReport(url, formatType, user?.role));
+            notifyReportOutcome(await requestReport(url, formatType, effectiveRole(user)));
         } catch (err) {
             console.error("Export failed:", err);
             // In the API's words: a report too large to email says so and asks

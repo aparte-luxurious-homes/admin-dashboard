@@ -34,6 +34,7 @@ import {
     HALL_REQUIRED_CATEGORIES,
     PropertyMediaCategory,
 } from "../create-wizard/types";
+import { usePermissions } from "@/src/hooks/usePermissions";
 
 export default function EditUnitView({
     handleEditMode,
@@ -117,6 +118,7 @@ export default function EditUnitView({
 
 
 
+    const { isReceptionist } = usePermissions();
     const formik = useFormik({
         initialValues: {
             name: unit?.name ?? "",
@@ -804,6 +806,8 @@ export default function EditUnitView({
                                 >
                                     CANCEL
                                 </button>
+                                {/* Deleting a unit is never a receptionist's. */}
+                                {!isReceptionist && (
                                 <button
                                     type="button"
                                     onClick={handleDelete}
@@ -811,6 +815,7 @@ export default function EditUnitView({
                                 >
                                     <TrashIcon className="w-3.5" color="currentColor" /> DELETE UNIT
                                 </button>
+                                )}
                             </div>
                         </div>
                     </div>
