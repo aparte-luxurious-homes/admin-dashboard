@@ -226,6 +226,9 @@ export interface IUserProfile {
 
 export interface IUser {
   id: number;
+  // Receptionist access (src/lib/receptionist.ts). Present only on a GUEST
+  // account that works for an owner.
+  receptionist?: import("./receptionist").IReceptionistAccess | null;
   email: string;
   phone?: string | null;
   firstName: string;

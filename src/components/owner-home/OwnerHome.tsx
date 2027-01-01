@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { endOfMonth, format, startOfMonth } from "date-fns";
 
 import { useAuth } from "@/src/hooks/useAuth";
+import { usePermissions } from "@/src/hooks/usePermissions";
 import { trackEvent } from "@/src/lib/analytics";
 import {
     GetOwnerActions,
@@ -33,6 +34,10 @@ const ISO = "yyyy-MM-dd";
  */
 export default function OwnerHome() {
     const { user } = useAuth();
+    // A receptionist gets this page too (src/lib/receptionist.ts): the
+    // calendar always, the money cards only with "see your earnings", and
+    // never the owner's to-do list, agents or share link.
+    const { isReceptionist, canViewEarnings, receptionist } = usePermissions();
     const [month, setMonth] = useState(() => startOfMonth(new Date()));
     const [activeUnitId, setActiveUnitId] = useState("all");
     const [selection, setSelection] = useState<CalendarSelection | null>(null);
@@ -42,20 +47,21 @@ export default function OwnerHome() {
     const from = format(startOfMonth(month), ISO);
     const to = format(endOfMonth(month), ISO);
 
+    const showMoney = canViewEarnings;
     const {
         summary,
         isLoading: summaryLoading,
         isError: summaryFailed,
         refetch: refetchSummary,
-    } = GetOwnerSummary();
+    } = GetOwnerSummary(showMoney);
     const {
         calendar,
         isLoading: calendarLoading,
         isError: calendarFailed,
         refetch: refetchCalendar,
     } = GetOwnerCalendar(from, to);
-    const { actions } = GetOwnerActions();
-    const { agents } = GetOwnerAgents(90, wantAgents);
+    const { actions } = GetOwnerActions(!isReceptionist);
+    const { agents } = GetOwnerAgents(90, wantAgents && !isReceptionist);
 
     // After first paint, so the three calls above are not competing with it.
     useEffect(() => {
@@ -101,13 +107,21 @@ export default function OwnerHome() {
                         Welcome back
                         {user?.profile?.firstName ? `, ${user.profile.firstName}` : ""}
                     </h1>
-                    <p className="mt-0.5 text-sm text-gray-500">{greeting}</p>
+                    <p className="mt-0.5 text-sm text-gray-500">
+                        {greeting}
+                        {isReceptionist && receptionist?.owner?.name
+                            ? ` · Front desk for ${receptionist.owner.name}`
+                            : ""}
+                    </p>
                 </div>
-                <SharePill ref={shareRef} className="ml-auto max-[660px]:ml-0 max-[660px]:w-full" />
+                {!isReceptionist && (
+                    <SharePill ref={shareRef} className="ml-auto max-[660px]:ml-0 max-[660px]:w-full" />
+                )}
             </div>
 
-            <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-4">
+            <div className={isReceptionist ? "" : "lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-4"}>
             <div className="min-w-0 space-y-4">
+            {showMoney && (
             <div className="grid gap-4 sm:grid-cols-2">
                 {summaryFailed || (!summaryLoading && !summary) ? (
                     // Never leave the skeletons up on a failure: they read as
@@ -139,8 +153,9 @@ export default function OwnerHome() {
                     </>
                 )}
             </div>
+            )}
 
-            <UrgentBar items={actions?.items ?? []} />
+            {!isReceptionist && <UrgentBar items={actions?.items ?? []} />}
 
             <OwnerCalendar
                 data={calendar}
@@ -156,10 +171,12 @@ export default function OwnerHome() {
             />
             </div>
 
+            {!isReceptionist && (
             <aside className="mt-4 space-y-4 lg:mt-0">
                 <NextActions items={actions?.items ?? []} />
                 {agents && <AgentsPanel agents={agents.agents} />}
             </aside>
+            )}
             </div>
 
             <NightSheet selection={selection} onClose={() => setSelection(null)} />

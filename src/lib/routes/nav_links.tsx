@@ -30,6 +30,9 @@ export interface ILink {
     children?: ILinkChild[],
     /** A full URL on another site (the public website). Opens in a new tab. */
     external?: boolean,
+    /** 'owner': hidden from receptionists (who see the owner's role).
+     * 'receptionist': shown only to receptionists. Unset: as `allow` says. */
+    audience?: 'owner' | 'receptionist',
 }
 
 /** Roles that manage the blog in the dashboard (the API decides who publishes). */
@@ -327,6 +330,34 @@ export const NAV_LINKS: ILink[] = [
                 allow: [UserRole.ADMIN, UserRole.SUPER_ADMIN, UserRole.OPERATIONS_ADMIN, UserRole.SUPPORT_ADMIN, UserRole.OWNER, UserRole.AGENT],
             },
         ]
+    },
+    {
+        // An owner's front desk (api-v1 services/receptionists). Owners only;
+        // layouts/dashboard.tsx hides it from receptionists, who see their
+        // owner's role here.
+        name: 'Receptionists',
+        pathName: 'receptionists',
+        link: PAGE_ROUTES.dashboard.receptionists.base,
+        icon: <Icon icon="solar:users-group-rounded-linear" width={20} color="white" />,
+        allow: [UserRole.OWNER],
+        secondary: true,
+        audience: 'owner',
+        children: [
+            { name: 'Receptionists', pathName: 'receptionists', link: PAGE_ROUTES.dashboard.receptionists.base, allow: [UserRole.OWNER] },
+            { name: 'Approvals', pathName: 'approvals', link: PAGE_ROUTES.dashboard.receptionists.approvals, allow: [UserRole.OWNER] },
+            { name: 'Activity', pathName: 'activity', link: PAGE_ROUTES.dashboard.receptionists.activity, allow: [UserRole.OWNER] },
+        ],
+    },
+    {
+        // What a receptionist sent their owner for approval.
+        name: 'My change requests',
+        pathName: 'my-requests',
+        link: PAGE_ROUTES.dashboard.receptionists.myRequests,
+        icon: <Icon icon="solar:document-add-linear" width={20} color="white" />,
+        allow: [UserRole.OWNER],
+        secondary: false,
+        audience: 'receptionist',
+        children: undefined,
     },
     {
         // Aparte on WhatsApp: the ops inbox for bot chats and the bot funnel.

@@ -8,6 +8,8 @@ import { FiDownload, FiExternalLink, FiMail } from "react-icons/fi";
 import { format } from "date-fns";
 import TablePagination from "@/src/components/TablePagination";
 import { useAuth } from "@/src/hooks/useAuth";
+// A receptionist (with "see your earnings") reads their owner's statements.
+import { actingOwnerId, effectiveRole } from "@/src/lib/receptionist";
 import Spinner from "@/src/components/ui/Spinner";
 import { StatementHistoryItem } from "@/src/lib/types";
 
@@ -26,10 +28,10 @@ export default function HistoryTab() {
     const { user } = useAuth();
     const isAgent = user?.role === 'AGENT';
     const userType = isAgent ? 'agent' : 'owner';
-    const emailed = receivesReportsByEmail(user?.role);
+    const emailed = receivesReportsByEmail(effectiveRole(user));
     const ActionIcon = emailed ? FiMail : FiDownload;
 
-    const { data: statementsData, isLoading, error } = GetStatements(userType, user?.id?.toString());
+    const { data: statementsData, isLoading, error } = GetStatements(userType, actingOwnerId(user)?.toString());
     const statements: IStatement[] = statementsData?.data?.data || [];
 
     const [downloadingId, setDownloadingId] = useState<string | null>(null);
@@ -47,15 +49,15 @@ export default function HistoryTab() {
     };
 
     const handleDownload = async (year: number, month: number, formatType: 'pdf' | 'csv') => {
-        if (!user?.id) return;
+        if (!actingOwnerId(user)) return;
         const id = `${year}-${month}-${formatType}`;
         try {
             setDownloadingId(id);
             const url = isAgent
                 ? API_ROUTES.agents.statements.download(user.id.toString(), year, month)
-                : API_ROUTES.reports.statements.download(user.id.toString(), year, month);
+                : API_ROUTES.reports.statements.download(actingOwnerId(user).toString(), year, month);
 
-            notifyReportOutcome(await requestReport(url, formatType, user?.role));
+            notifyReportOutcome(await requestReport(url, formatType, effectiveRole(user)));
         } catch (err) {
             console.error("Statement request failed:", err);
             notifyReportError(err, "Failed to get statement");

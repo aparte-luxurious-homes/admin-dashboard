@@ -71,7 +71,11 @@ export default function PropertyDetailsView({
 }) {
   const dispatch = useDispatch();
   const { user } = useAuth();
-  const { canDeleteProperty } = usePermissions();
+  // For a receptionist, edits to a live listing go to the owner for
+  // approval (the API answers 202); on a listing they are still building,
+  // they apply at once.
+  const { canDeleteProperty, canEditProperty: canEditRole, canAddUnits, isReceptionist } = usePermissions();
+  const canEditProperty = canEditRole || (isReceptionist && canAddUnits);
 
   const { data, isLoading } = GetSingleProperty(propertyId);
   // The whole taxonomy, not the venue or stay slice, on purpose. This feeds
@@ -625,6 +629,7 @@ export default function PropertyDetailsView({
                           />
                           Units
                         </h3>
+                        {canAddUnits && (
                         <Link
                           href={PAGE_ROUTES.dashboard.propertyManagement.allProperties.units.create(
                             property?.id,
@@ -634,6 +639,7 @@ export default function PropertyDetailsView({
                           <FaPlus className="text-[9px]" />
                           Add Unit
                         </Link>
+                        )}
                       </div>
 
                       {property?.units?.length > 0 ? (
@@ -899,6 +905,7 @@ export default function PropertyDetailsView({
                   {!editMode && (
                     <div className="mt-5 pt-4 border-t border-zinc-50 space-y-2">
                       <div className="flex gap-2">
+                        {canEditProperty && (
                         <button
                           onClick={() => {
                             setEditMode(true);
@@ -907,8 +914,9 @@ export default function PropertyDetailsView({
                           className="flex-1 h-9 bg-zinc-900 text-white text-xs font-semibold rounded-xl hover:bg-zinc-700 transition-all flex items-center justify-center gap-1.5 uppercase tracking-wider"
                         >
                           <HiOutlinePencilAlt className="text-sm" />
-                          Edit
+                          {isReceptionist && !property?.awaiting_owner_approval ? "Suggest changes" : "Edit"}
                         </button>
+                        )}
                         {canDeleteProperty && (
                           <button
                             onClick={handleDelete}

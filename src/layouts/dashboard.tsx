@@ -28,6 +28,39 @@ import { GetTeamStanding } from "../lib/request-handlers/teamMgt";
 import { ANALYTICS_CONFIGURED, clearConsent } from "../lib/analytics";
 import { MobileMenuContext } from "../contexts/MobileMenuContext";
 import BottomNav from "../components/mobile/BottomNav";
+import {
+  RECEPTIONIST_PERMISSIONS,
+  deskCan,
+  effectiveRole,
+  receptionistOf,
+  syncReceptionistMode,
+} from "../lib/receptionist";
+
+/**
+ * What a receptionist's sidebar keeps of their owner's (api-v1
+ * services/receptionists). Sections not listed are the owner's own business:
+ * wallet, transactions, reviews, disputes, the Aparte Link, receptionists.
+ * `null` keeps every child; a list keeps only those children.
+ */
+const DESK_SECTIONS: Record<string, string[] | null> = {
+  "": null,
+  "properties-management": ["all-properties"],
+  "booking-management": ["bookings", "requests"],
+  reports: ["statements"],
+  "my-requests": null,
+  settings: null,
+};
+
+/** Paths a receptionist may open by URL; everything else bounces home. */
+const deskAllowedPaths = (user: any): string[] => [
+  PAGE_ROUTES.dashboard.propertyManagement.allProperties.base,
+  "/property-management",
+  PAGE_ROUTES.dashboard.bookingManagement.bookings.base,
+  PAGE_ROUTES.dashboard.bookingManagement.bookingRequests.base,
+  PAGE_ROUTES.dashboard.receptionists.myRequests,
+  PAGE_ROUTES.dashboard.settings.base,
+  ...(deskCan(user, RECEPTIONIST_PERMISSIONS.viewEarnings) ? [PAGE_ROUTES.dashboard.reports.statements] : []),
+];
 
 const TIER_CONFIG = {
   BRONZE: {
@@ -58,6 +91,9 @@ export default function Dashboard({ children }: { children: React.ReactNode }) {
   const dispatch = useDispatch();
   const router = useRouter();
   const currentRoute = usePathname();
+  // A receptionist sees their owner's screens (src/lib/receptionist.ts).
+  const navRole = effectiveRole(user) as UserRole;
+  const desk = receptionistOf(user);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const firstLetter = user?.email ? user.email.charAt(0).toUpperCase() : "?";
   const isAdmin =
@@ -164,10 +200,31 @@ export default function Dashboard({ children }: { children: React.ReactNode }) {
     // the `network` pathName, so one filter removes the feature from every
     // role's sidebar. It also drives the route guard below, which bounces any
     // path with no nav entry the current role is allowed to see.
-    const base = (networkEnabled
+    const byFeature = (networkEnabled
       ? NAV_LINKS
       : NAV_LINKS.filter((link) => link.pathName !== "network")
     ).filter((link) => link.pathName !== "team" || isTeamLead);
+    if (desk) {
+      // A receptionist: the owner's front-desk sections only, trimmed to
+      // what the owner switched on.
+      return byFeature
+        .filter((link) => link.audience !== "owner" && link.pathName in DESK_SECTIONS)
+        .filter((link) => link.pathName !== "reports" || deskCan(user, RECEPTIONIST_PERMISSIONS.viewEarnings))
+        .map((link) => {
+          const keep = DESK_SECTIONS[link.pathName];
+          if (!keep || !link.children) return link;
+          return {
+            ...link,
+            children: link.children.filter(
+              (child) =>
+                keep.includes(child.pathName) &&
+                (child.pathName !== "requests" ||
+                  deskCan(user, RECEPTIONIST_PERMISSIONS.respondToRequests)),
+            ),
+          };
+        });
+    }
+    const base = byFeature.filter((link) => link.audience !== "receptionist");
     // Agents only. The admin "Network Management" section shares the `network`
     // pathName and carries its own Zone Assignments child, and isZoneManager is
     // false for staff (it is derived from an agent's zone standing) — so
@@ -197,7 +254,8 @@ export default function Dashboard({ children }: { children: React.ReactNode }) {
         ),
       };
     });
-  }, [isZoneManager, isTeamLead, networkEnabled, user?.role]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isZoneManager, isTeamLead, networkEnabled, user?.role, desk?.id, desk?.permissions?.join(",")]);
 
   // Handle click to navigate
   const handleClick = () => {
@@ -301,7 +359,19 @@ export default function Dashboard({ children }: { children: React.ReactNode }) {
       return;
     }
 
-    const role = user.role as UserRole;
+    // A receptionist may open only their front-desk pages. The nav check
+    // below cannot catch the rest (a path with no nav entry falls through),
+    // and the API refuses them anyway; this saves the broken page.
+    if (desk && currentRoute !== PAGE_ROUTES.dashboard.base) {
+      const allowed = deskAllowedPaths(user).some((p) => currentRoute.startsWith(p));
+      if (!allowed) {
+        toast.error(MESSAGES.MSG_YOU_DON_T_HAVE_ACCESS_TO_THAT_PAGE);
+        router.replace(PAGE_ROUTES.dashboard.base);
+        return;
+      }
+    }
+
+    const role = navRole;
     const matchingAllowLists: UserRole[][] = [];
     for (const link of effectiveNavLinks) {
       // Skip nav sections the current role cannot see — prevents a shared child
@@ -333,7 +403,7 @@ export default function Dashboard({ children }: { children: React.ReactNode }) {
       toast.error(MESSAGES.MSG_YOU_DON_T_HAVE_ACCESS_TO_THAT_PAGE);
       router.replace(PAGE_ROUTES.dashboard.base);
     }
-  }, [user, currentRoute, router, effectiveNavLinks, networkEnabled, isTeamLead, teamStandingFetched]);
+  }, [user, currentRoute, router, effectiveNavLinks, networkEnabled, isTeamLead, teamStandingFetched, navRole, desk]);
 
   // Show loader while checking authentication or fetching user
   if (isCheckingAuth || (isFetching && !user)) {
@@ -354,6 +424,7 @@ export default function Dashboard({ children }: { children: React.ReactNode }) {
 
     // Clear cookie first so any in-flight check sees no token
     Cookies.remove("token", { path: "/" });
+    syncReceptionistMode(null);
 
     // Synchronously clear redux-persist storage. persistor.purge() is async
     // and races the navigation; clearing localStorage directly is reliable.
@@ -437,12 +508,12 @@ export default function Dashboard({ children }: { children: React.ReactNode }) {
                         `}
             >
               {effectiveNavLinks.map((el, index) =>
-                el.allow.includes(user?.role) ? (
+                el.allow.includes(navRole) ? (
                   <SideNav
                     key={index}
                     index={index}
                     link={el}
-                    role={user?.role}
+                    role={navRole}
                     route={currentRoute}
                     onNavigate={() => setIsMobileMenuOpen(false)}
                   />
@@ -501,6 +572,18 @@ export default function Dashboard({ children }: { children: React.ReactNode }) {
               <AutoBreadcrumb />
             </div>
             <div className="w-full md:w-1/2 xl:w-2/3 flex justify-end gap-2 sm:gap-3 items-center">
+              {/* Receptionist mode: whose front desk this is, always in view. */}
+              {desk && (
+                <div
+                  className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-teal-50 border border-teal-200 text-primary text-xs sm:text-sm font-medium max-w-[60vw] truncate"
+                  title="You are working as a receptionist. You see only what the owner gave you."
+                >
+                  <Icon icon="solar:user-id-linear" width={18} />
+                  <span className="truncate">
+                    Front desk for {desk.owner?.name || "your owner"}
+                  </span>
+                </div>
+              )}
               {/* Gateway Balances — admin only.
                 data-clarity-mask: keep merchant balances out of Clarity session
                 recordings (defense in depth on top of project-level mask mode). */}

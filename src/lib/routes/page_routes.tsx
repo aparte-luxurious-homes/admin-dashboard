@@ -3,6 +3,8 @@ export const PAGE_ROUTES = {
         login: '/auth/login',
         passwordReset: '/auth/password-reset',
         changePassword: '/auth/changePassword',
+        // Accepting a receptionist invitation (the link in the SMS / email).
+        receptionistInvite: '/auth/receptionist-invite',
     },
     dashboard: {
         base: '/',
@@ -172,6 +174,14 @@ export const PAGE_ROUTES = {
             reviews: '/team/reviews',
             referrals: '/team/referrals',
             requests: '/team/requests',
+        },
+        // An owner's front desk (api-v1 services/receptionists).
+        receptionists: {
+            base: '/receptionists',
+            approvals: '/receptionists/approvals',
+            activity: '/receptionists/activity',
+            // A receptionist's own view of what they sent the owner.
+            myRequests: '/receptionists/my-requests',
         },
         network: {
             base: '/network',

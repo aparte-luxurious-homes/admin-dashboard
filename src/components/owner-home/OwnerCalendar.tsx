@@ -4,6 +4,8 @@ import { useMemo, type KeyboardEvent } from "react";
 import { addDays, format, isSameMonth, parseISO } from "date-fns";
 import { Icon } from "@iconify/react";
 
+import { usePermissions } from "@/src/hooks/usePermissions";
+
 import type {
   CalendarBooking,
   CalendarNight,
@@ -68,6 +70,8 @@ export default function OwnerCalendar({
   onSelect: (selection: CalendarSelection) => void;
   onShare: () => void;
 }) {
+  // A receptionist reads this calendar too (src/lib/receptionist.ts).
+  const { isReceptionist, canEditCalendar } = usePermissions();
   const units = data?.units ?? [];
   // The API's "today" (Lagos), memoised so it is not a new Date object on
   // every render and does not re-run the month's occupancy sum each time.
@@ -377,11 +381,14 @@ export default function OwnerCalendar({
               ? "This listing is yet to be verified"
               : activeUnit && !activeUnit.writable
                 ? `${activeUnit.unit_name} has ${activeUnit.rooms} rooms. Close rooms from the unit's own calendar.`
-                : "Tap any open day to close it"}
+                : canEditCalendar
+                  ? "Tap any open day to close it"
+                  : "Tap a day to see what is on it"}
         </span>
       </div>
 
-      {openShare > SHARE_PROMPT_THRESHOLD && totalNights > 0 && (
+      {/* The share prompt is the owner's own Aparte Link: not a receptionist's. */}
+      {!isReceptionist && openShare > SHARE_PROMPT_THRESHOLD && totalNights > 0 && (
         <div className="flex flex-wrap items-center gap-3 border-t border-gray-100 bg-[#028090]/5 px-5 py-3.5">
           <p className="max-w-[52ch] text-[13.5px] text-gray-900">
             Most of this month is still open. Guests who come through your own

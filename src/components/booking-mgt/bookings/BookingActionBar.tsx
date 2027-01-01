@@ -42,6 +42,8 @@ export default function BookingActionBar({
     isStaff,
     canManageFinances,
     canCancelBooking,
+    canCheckInOut,
+    canRespondToRequests,
     role,
   } = usePermissions();
 
@@ -194,7 +196,7 @@ export default function BookingActionBar({
   function getPrimaryAction() {
     switch (status) {
       case BookingStatus.CONFIRMED:
-        if (!isStaff) return null;
+        if (!isStaff || !canCheckInOut) return null;
         return (
           <button
             onClick={() => handleCheckIn()}
@@ -205,7 +207,7 @@ export default function BookingActionBar({
           </button>
         );
       case BookingStatus.CHECKED_IN:
-        if (!isStaff) return null;
+        if (!isStaff || !canCheckInOut) return null;
         return (
           <button
             onClick={handleCheckOut}
@@ -229,7 +231,7 @@ export default function BookingActionBar({
         }
         return null;
       case BookingStatus.APPROVAL_PENDING:
-        if (!(isAdmin || isOwner)) return null;
+        if (!(isAdmin || isOwner) || !canRespondToRequests) return null;
         return (
           <button
             onClick={handleApproveRequest}
@@ -269,7 +271,7 @@ export default function BookingActionBar({
     const actions: React.ReactNode[] = [];
 
     // Reject button for approval pending — owner or admin
-    if (status === BookingStatus.APPROVAL_PENDING && (isAdmin || isOwner)) {
+    if (status === BookingStatus.APPROVAL_PENDING && (isAdmin || isOwner) && canRespondToRequests) {
       actions.push(
         <button
           key="reject"

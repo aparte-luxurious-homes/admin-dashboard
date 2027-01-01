@@ -5,10 +5,25 @@ import { UserRole } from "@/lib/enums";
 import { useAuth } from "./useAuth";
 import { GetRolePermissions } from "@/src/lib/request-handlers/permissionsMgt";
 import { Permission } from "@/src/lib/types/permissions";
+import {
+    RECEPTIONIST_PERMISSIONS as RP,
+    ReceptionistPermission,
+    deskCan as deskCanFor,
+    effectiveRole,
+    isReceptionist as isReceptionistUser,
+    receptionistOf,
+} from "@/src/lib/receptionist";
 
 export const usePermissions = () => {
     const { user } = useAuth();
-    const role = user?.role as UserRole | undefined;
+    // A receptionist sees the owner's screens (src/lib/receptionist.ts), so
+    // every role check below reads OWNER for them, then the owner's switches
+    // narrow it. The API enforces the same switches; these only hide what
+    // would be refused.
+    const role = effectiveRole(user) as UserRole | undefined;
+    const isReceptionist = isReceptionistUser(user);
+    const receptionist = receptionistOf(user);
+    const deskCan = (permission: ReceptionistPermission) => deskCanFor(user, permission);
 
     const isSuperAdmin = role === UserRole.SUPER_ADMIN;
     const isAdminRole = [
@@ -53,18 +68,20 @@ export const usePermissions = () => {
     const canViewDashboard = isStaff;
     const canViewProperties = isStaff;
     const canViewBookings = isStaff;
-    const canViewTransactions = isStaff;
+    // Money and the owner's other business are never a receptionist's.
+    const canViewTransactions = isStaff && !isReceptionist;
     const canViewUsers = isAdmin;
     const canViewAuditLogs = isAdmin;
     const canViewSettings = isAdmin;
-    const canViewReviews = isAdmin || isStaff;
+    const canViewReviews = (isAdmin || isStaff) && !isReceptionist;
     const canViewReferrals = isAdmin || isAgent;
-    const canViewDisputes = isAdmin || isOwner || isAgent;
+    const canViewDisputes = (isAdmin || isOwner || isAgent) && !isReceptionist;
     const canViewRolesPermissions = isAdmin;
 
     // Specific Actions
-    const canCreateProperty = isStaff;
-    const canEditProperty = isStaff; // Specific ownership check happens on backend/detail view
+    const canCreateProperty = isStaff && deskCan(RP.addProperties);
+    // Specific ownership check happens on backend/detail view
+    const canEditProperty = isStaff && (deskCan(RP.editListing) || deskCan(RP.editPrices));
     const canDeleteProperty = isPropertyDestructiveRole;
     const canDeleteUnit = isSuperAdmin;
     const canDeleteBooking = isSuperAdmin;
@@ -72,19 +89,34 @@ export const usePermissions = () => {
     const canVerifyProperty = isAdmin || isAgent;
 
     const canManageBookings = isStaff;
-    const canCancelBooking = isAdmin || isOwner || isAgent;
+    const canCancelBooking = (isAdmin || isOwner || isAgent) && deskCan(RP.requestCancellations);
 
     const canManageFinances = isAdmin; // Withdrawals etc.
     const canFlagReview = isAdmin;
     const canRemoveReview = isSuperAdmin; // Moderation purge restricted to SUPER_ADMIN
     const canManageDisputes = isAdmin; // Admin can resolve, update status etc.
-    const canRaiseDispute = isOwner; // Owners can raise disputes after checkout
+    const canRaiseDispute = isOwner && !isReceptionist; // Owners can raise disputes after checkout
+
+    // Front-desk actions. True for everyone the role checks above already
+    // allow, narrowed for a receptionist to the owner's switches.
+    const canCheckInOut = deskCan(RP.checkInOut);
+    const canRespondToRequests = deskCan(RP.respondToRequests);
+    const canCreateOfflineBooking = deskCan(RP.createOfflineBookings);
+    const canCreateOnlineBooking = deskCan(RP.createOnlineBookings);
+    const canCreateBooking = canCreateOfflineBooking || canCreateOnlineBooking;
+    const canEditCalendar = deskCan(RP.editCalendar);
+    const canEditPrices = deskCan(RP.editPrices);
+    const canEditListing = deskCan(RP.editListing);
+    const canAddUnits = deskCan(RP.addUnits) || deskCan(RP.addProperties);
+    const canViewEarnings = deskCan(RP.viewEarnings);
 
     // Granular permissions (async, DB-backed). Mirrors backend behavior at
     // services/permissions/service.py::user_has_permission — SUPER_ADMIN is
     // always allowed; everyone else must have the named permission assigned to
     // their role. Cached for 5 minutes to match the backend TTL cache.
-    const rolePermsQuery = GetRolePermissions(role, !!role);
+    // Not for a receptionist: the role list is the owner's, which the API
+    // only shows to staff, and nothing a receptionist sees reads it.
+    const rolePermsQuery = GetRolePermissions(role, !!role && !isReceptionist);
     const permissionsData = rolePermsQuery.data?.permissions;
     const permissionsLoading = rolePermsQuery.isLoading;
 
@@ -140,6 +172,21 @@ export const usePermissions = () => {
         canRemoveReview,
         canManageDisputes,
         canRaiseDispute,
+
+        // Receptionist mode
+        isReceptionist,
+        receptionist,
+        deskCan,
+        canCheckInOut,
+        canRespondToRequests,
+        canCreateOfflineBooking,
+        canCreateOnlineBooking,
+        canCreateBooking,
+        canEditCalendar,
+        canEditPrices,
+        canEditListing,
+        canAddUnits,
+        canViewEarnings,
 
         // Granular (async, DB-backed)
         permissions,

@@ -14,7 +14,8 @@ import { NormalizedBooking } from "./utils";
 interface BookingHeaderProps {
   booking: NormalizedBooking;
   isOwner: boolean;
-  onEdit: () => void;
+  /** Omitted for a receptionist: booking edits are not theirs to make. */
+  onEdit?: () => void;
   onPrint: () => void;
   onRaiseDispute: () => void;
 }
@@ -100,13 +101,13 @@ export default function BookingHeader({
             <span>Raise Dispute</span>
           </button>
         )}
-        <button
+        {onEdit && (<button
           onClick={onEdit}
           className="flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-3 py-2 border border-zinc-300 text-zinc-700 rounded-lg text-xs sm:text-sm hover:bg-zinc-50 transition-colors"
         >
           <MdEdit className="text-sm sm:text-base" />
           <span>Edit</span>
-        </button>
+        </button>)}
         <button
           onClick={onPrint}
           className="flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-3 py-2 bg-primary text-white rounded-lg text-xs sm:text-sm hover:bg-primary/90 transition-colors"
